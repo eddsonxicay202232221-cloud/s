@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía del Péndulo Simple | Plataforma Educativa</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    boxShadow: {
+                        'glow': '0 0 15px rgba(37, 99, 235, 0.4)',
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { opacity: 1, boxShadow: '0 0 15px rgba(37, 99, 235, 0.4)' },
+                            '50%': { opacity: .8, boxShadow: '0 0 5px rgba(37, 99, 235, 0.1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- MathJax for rendering equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <!-- Custom CSS for layout & interactive elements -->
+    <style>
+        /* Flashcard CSS */
+        .flashcard-container { perspective: 1000px; }
+        .flashcard {
+            transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+            position: relative;
+            width: 100%; height: 100%;
+        }
+        .flashcard-container:hover .flashcard { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back {
+            backface-visibility: hidden;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .flashcard-back { transform: rotateY(180deg); }
+        
+        /* Accordion transition */
+        .accordion-content {
+            transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out, padding 0.4s ease;
+            max-height: 0; opacity: 0; overflow: hidden; padding-top: 0; padding-bottom: 0;
+        }
+        .accordion-content.open { max-height: 3500px; opacity: 1; padding-top: 1rem; padding-bottom: 1rem; }
+
+        /* Document style Image styling */
+        .saas-image {
+            width: 100%;
+            border-radius: 0.5rem;
+            border: 1px solid #E2E8F0;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            object-fit: cover;
+            background-color: white;
+            padding: 0.25rem;
+        }
+        .saas-image:hover { transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        
+        /* Markdown generated from LLM */
+        .markup-body b, .markup-body strong { font-weight: 600; color: #0f172a; }
+        .markup-body br { margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- ================= SIDEBAR NAVIGATION ================= -->
+    <!-- Mobile overlay -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden transition-opacity"></div>
+    
+    <aside id="sidebar" class="fixed inset-y-0 left-0 bg-white w-72 border-r border-slate-200 transform -translate-x-full md:translate-x-0 transition-transform duration-300 z-50 flex flex-col h-full shadow-md md:shadow-none">
+        
+        <!-- Sidebar Header -->
+        <div class="px-6 py-5 border-b border-slate-200 flex justify-between items-center bg-white">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <span class="font-bold text-lg text-slate-900">Péndulo Simple</span>
+            </div>
+            <button onclick="toggleSidebar()" class="md:hidden text-slate-500 hover:text-slate-900 p-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <!-- Sidebar Links -->
+        <div class="flex-1 overflow-y-auto py-4 px-3 bg-white">
+            <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Contenido</p>
+            <nav class="space-y-2">
+                <button onclick="navigate('home')" id="nav-home" class="w-full flex items-center gap-3 px-3 py-3 text-sm font-bold rounded-lg text-blue-600 bg-slate-50 border border-slate-200 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    Inicio & Teoría
+                </button>
+                <button onclick="navigate('ejercicios')" id="nav-ejercicios" class="w-full flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors border border-transparent">
+                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    Práctica Universitaria
+                </button>
+                <button onclick="navigate('cuestionario')" id="nav-cuestionario" class="w-full flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors border border-transparent">
+                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Autoevaluación
+                </button>
+            </nav>
+
+            <div class="mt-8">
+                <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Herramientas AI</p>
+                <div class="px-3">
+                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg shadow-sm">
+                        <p class="text-xs text-slate-600 mb-3 leading-relaxed">Tienes un tutor inteligente disponible en esta guía.</p>
+                        <button onclick="toggleTutorModal()" class="w-full text-xs font-bold bg-blue-600 text-white py-2.5 rounded-lg shadow-sm hover:bg-blue-700 transition flex items-center justify-center gap-2">
+                            <span>✨</span> Abrir Tutor AI
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN CANVAS ================= -->
+    <div class="md:ml-72 flex flex-col min-h-screen bg-slate-50 w-full">
+        
+        <!-- Mobile Header Navbar -->
+        <header class="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md w-full">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="text-white focus:outline-none p-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <span class="font-bold text-lg">Péndulo Simple</span>
+            </div>
+            <button onclick="toggleTutorModal()" class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md">
+                ✨
+            </button>
+        </header>
+
+        <!-- NATIVE SCROLLABLE CONTENT AREA -->
+        <main class="flex-1 p-4 sm:p-6 md:p-8 w-full max-w-5xl mx-auto" id="main-scroll-area">
+            
+            <!-- ================= PAGE 1: INICIO Y TEORÍA ================= -->
+            <div id="page-home" class="page-section block">
+                
+                <!-- HERO / ENCABEZADO OBLIGATORIO -->
+                <section class="bg-slate-900 text-white py-12 md:py-20 px-6 md:px-12 text-center rounded-lg shadow-md mb-6 md:mb-8 w-full">
+                    <h1 class="text-3xl md:text-5xl font-bold text-white mb-4">El Péndulo Simple y las Ondas</h1>
+                    <p class="text-sm md:text-lg max-w-3xl mx-auto mb-6 text-slate-200 leading-relaxed">
+                        Una exploración del movimiento oscilatorio, sus variables y su análisis matemático: desde el modelo ideal hasta la realidad física.
+                    </p>
+                    <div class="inline-block border-t border-slate-700 pt-4">
+                        <p class="text-xs md:text-sm text-blue-400 font-bold uppercase tracking-wider mb-1">Por:</p>
+                        <p class="text-sm md:text-base text-slate-300 font-semibold">Inacky Enrique Chavarria Rodas, 202331439</p>
+                        <p class="text-sm md:text-base text-slate-300 font-semibold">Eddson Daniel Xicay Caniz, 202232221</p>
+                    </div>
+                </section>
+
+                <!-- 1. INTRODUCCIÓN -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">1. Introducción</h2>
+                    <p class="text-slate-700 text-sm md:text-base leading-relaxed mb-4">
+                        En general, todo lo que va y viene, va de un lado a otro y regresa, está vibrando. Una vibración es una oscilación en el tiempo. Un vaivén tanto en el espacio como en el tiempo es una onda, la cual se extiende de un lugar a otro. La luz y el sonido son vibraciones que se propagan en el espacio en forma de ondas.
+                    </p>
+                    <p class="text-slate-700 text-sm md:text-base leading-relaxed">
+                        El péndulo simple es el modelo físico ideal para comprender estos movimientos oscilatorios. Consiste en una masa puntual suspendida de un punto fijo mediante un hilo inextensible y sin masa. Al desplazarse de su posición de equilibrio y soltarse, la fuerza de gravedad y la tensión del hilo hacen que la masa oscile continuamente.
+                    </p>
+                </div>
+
+                <!-- 2. MARCO TEÓRICO -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 mb-6 border-b border-slate-100 pb-2">2. Marco Teórico</h2>
+                    
+                    <!-- Tarjetas dentro del Marco Teórico -->
+                    <div class="mb-8">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4">Conceptos Interactivos Clave</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                            <div class="flashcard-container min-h-[12rem]">
+                                <div class="flashcard bg-slate-50 shadow-sm rounded-lg border border-slate-200">
+                                    <div class="flashcard-front p-6 rounded-lg bg-slate-50">
+                                        <h3 class="text-base font-bold text-slate-900 text-center mb-1">Periodo y Frecuencia</h3>
+                                        <p class="text-xs text-slate-500 mt-2">Pasa el cursor</p>
+                                    </div>
+                                    <div class="flashcard-back p-6 rounded-lg bg-blue-600 text-white text-center">
+                                        <p class="mb-2 text-sm font-medium">Variables recíprocas:</p>
+                                        <div class="font-mono text-sm bg-slate-900 px-2 py-1 rounded">\[ f = \frac{1}{T} \]</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flashcard-container min-h-[12rem]">
+                                <div class="flashcard bg-slate-50 shadow-sm rounded-lg border border-slate-200">
+                                    <div class="flashcard-front p-6 rounded-lg bg-slate-50">
+                                        <h3 class="text-base font-bold text-slate-900 text-center mb-1">Ecuación del Péndulo</h3>
+                                        <p class="text-xs text-slate-500 mt-2">Pasa el cursor</p>
+                                    </div>
+                                    <div class="flashcard-back p-6 rounded-lg bg-blue-600 text-white text-center">
+                                        <p class="mb-2 text-sm font-medium">Para arcos pequeños:</p>
+                                        <div class="font-mono text-sm bg-slate-900 px-2 py-1 rounded">\[ T = 2\pi\sqrt{\frac{L}{g}} \]</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flashcard-container min-h-[12rem]">
+                                <div class="flashcard bg-slate-50 shadow-sm rounded-lg border border-slate-200">
+                                    <div class="flashcard-front p-6 rounded-lg bg-slate-50">
+                                        <h3 class="text-base font-bold text-slate-900 text-center mb-1">Ondas T. vs L.</h3>
+                                        <p class="text-xs text-slate-500 mt-2">Pasa el cursor</p>
+                                    </div>
+                                    <div class="flashcard-back p-4 rounded-lg bg-blue-600 text-white text-center text-sm">
+                                        <p class="mb-2"><strong>Transversales:</strong> ⊥ a la onda (Luz).</p>
+                                        <p><strong>Longitudinales:</strong> ∥ a la onda (Sonido).</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flashcard-container min-h-[12rem]">
+                                <div class="flashcard bg-slate-50 shadow-sm rounded-lg border border-slate-200">
+                                    <div class="flashcard-front p-6 rounded-lg bg-slate-50">
+                                        <h3 class="text-base font-bold text-slate-900 text-center mb-1">Ángulos Pequeños</h3>
+                                        <p class="text-xs text-slate-500 mt-2">Pasa el cursor</p>
+                                    </div>
+                                    <div class="flashcard-back p-6 rounded-lg bg-blue-600 text-white text-center">
+                                        <p class="mb-2 text-sm font-medium">Si \(\theta < 15^\circ\):</p>
+                                        <div class="font-mono text-sm bg-slate-900 px-2 py-1 rounded">\[ \sin(\theta) \approx \theta \]</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teoría Detallada en Cuadrícula -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                        <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 flex flex-col">
+                            <h4 class="font-bold text-slate-900 mb-3 text-lg">Dinámica de Fuerzas y Energía</h4>
+                            <p class="text-slate-700 mb-3 text-sm md:text-base leading-relaxed">
+                                El peso del péndulo se descompone en dos fuerzas. La <strong>componente radial</strong> (\(P_y = mg \cos\theta\)) se equilibra con la tensión de la cuerda. La <strong>componente tangencial</strong> (\(P_x = -mg \sin\theta\)) actúa como la fuerza de restitución que provoca el movimiento.
+                            </p>
+                            <p class="text-slate-700 text-sm md:text-base leading-relaxed">
+                                A nivel energético, en el punto de máxima amplitud la masa posee energía potencial gravitacional. Al descender, esta energía se transforma en energía cinética, la cual es máxima al cruzar el punto de equilibrio.
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 flex flex-col">
+                            <h4 class="font-bold text-slate-900 mb-3 text-lg">Aproximación Lineal</h4>
+                            <p class="text-slate-700 mb-4 text-sm md:text-base leading-relaxed">
+                                La ecuación diferencial del sistema es no lineal debido al término trigonométrico \(\sin(\theta)\). Para facilitar el análisis matemático y modelarlo como un Movimiento Armónico Simple (similar a la Ley de Hooke en un resorte), se utiliza la aproximación de ángulos pequeños (\(\sin\theta \approx \theta\)) para desplazamientos menores a 15°.
+                            </p>
+                            <div class="bg-white p-2 rounded border border-slate-200 flex justify-center">
+                                <img src="image_3e648d.jpg" alt="Fórmulas del Péndulo Simple" class="saas-image max-h-32 object-contain" onerror="this.style.display='none'">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. EJEMPLO -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">3. Ejemplo</h2>
+                    <p class="text-slate-700 text-sm md:text-base leading-relaxed mb-4">
+                        A continuación se presenta un ejemplo resuelto del cálculo del periodo y la frecuencia de un péndulo simple:
+                    </p>
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg flex justify-center p-2">
+                        <img src="image_9f00ab.jpg" alt="Ejemplo de Péndulo Simple" class="saas-image cursor-pointer hover:scale-[1.01] transition-transform duration-300 w-full object-contain" onerror="this.style.display='none'">
+                    </div>
+                </div>
+
+                <!-- 4. VIDEO DE YOUTUBE -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">4. Video de YouTube</h2>
+                    <p class="text-slate-700 text-sm md:text-base leading-relaxed mb-4">
+                        Complementa el aprendizaje teórico con la siguiente explicación visual y matemática detallada sobre el movimiento del péndulo:
+                    </p>
+                    <div class="flex justify-center bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <iframe class="w-full max-w-3xl aspect-video rounded-lg shadow-sm border border-slate-300" src="https://www.youtube.com/embed/CcNNuheL9Kg" title="Video de YouTube sobre el Péndulo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                </div>
+
+                <!-- 5. MAPA CONCEPTUAL -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">5. Mapa Conceptual</h2>
+                    <p class="text-slate-700 text-sm md:text-base leading-relaxed mb-4">
+                        El siguiente esquema jerarquiza los conceptos clave del movimiento oscilatorio, las variables de estudio, los tipos de ondas y la deducción del análisis matemático.
+                    </p>
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg flex justify-center p-4">
+                        <img src="Mapa pendulo simple.jpg" alt="" class="saas-image cursor-pointer hover:scale-[1.01] transition-transform duration-300 w-full object-contain" onerror="this.style.display='none'">
+                    </div>
+                </div>
+
+                <!-- 6. CONCLUSIONES -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">6. Conclusiones</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                        <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-blue-600 mb-2">Ideal vs. Realidad</h4>
+                            <p class="text-slate-700 text-sm md:text-base leading-relaxed">
+                                El modelo ideal es sumamente útil pedagógicamente para demostrar el isocronismo de pequeñas oscilaciones, comprobando que el periodo no depende de la masa ni de la amplitud inicial, sino únicamente de la longitud del hilo y la aceleración de la gravedad.
+                            </p>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-blue-600 mb-2">Límites del Modelo</h4>
+                            <p class="text-slate-700 text-sm md:text-base leading-relaxed">
+                                Al trasladar el sistema al mundo físico real o al aplicar ángulos amplios (mayores a 15°), la aproximación trigonométrica pierde validez, exigiendo modelos no lineales y el uso de integrales elípticas para determinar el periodo exacto.
+                            </p>
+                        </div>
+                        <div class="md:col-span-2 bg-slate-50 p-5 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-blue-600 mb-2">Variables Físicas</h4>
+                            <p class="text-slate-700 text-sm md:text-base leading-relaxed">
+                                Factores externos como la fricción del aire (que amortigua y detiene la oscilación) y las variaciones locales de la gravedad (aprovechadas por buscadores de recursos) evidencian que el péndulo simple es el puente perfecto entre la abstracción matemática pura y el estudio empírico de la dinámica de sistemas complejos e incluso caóticos.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= PAGE 2: PRÁCTICA UNIVERSITARIA ================= -->
+            <div id="page-ejercicios" class="page-section hidden">
+                
+                <section class="bg-slate-900 text-white py-8 md:py-12 px-6 md:px-12 text-center rounded-lg shadow-md mb-6 md:mb-8">
+                    <h1 class="text-3xl md:text-4xl font-bold mb-3 text-white">Práctica y Resolución</h1>
+                    <p class="text-slate-200 text-sm md:text-base">Aplica los conceptos teóricos resolviendo problemas de nivel universitario.</p>
+                </section>
+
+                <div class="mb-6 md:mb-8 flex justify-center md:justify-end">
+                    <button onclick="generateAIProblem()" class="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors flex items-center justify-center gap-2">
+                        <span>✨ Generar Reto con IA</span>
+                    </button>
+                </div>
+
+                <!-- AI Problem Container -->
+                <div id="ai-problem-container" class="mb-6 md:mb-8 hidden w-full">
+                    <div class="bg-white border-2 border-blue-600 rounded-lg shadow-md overflow-hidden relative p-5 md:p-6 w-full">
+                        <div id="ai-loading" class="absolute inset-0 bg-white/90 z-10 flex flex-col items-center justify-center hidden">
+                            <svg class="animate-spin h-8 w-8 text-blue-600 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span class="text-blue-600 font-bold text-sm">Generando problema...</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center mb-4 border-b border-slate-200 pb-2">
+                            <h3 class="text-base md:text-lg font-bold text-blue-600">Reto Dinámico IA</h3>
+                            <button onclick="document.getElementById('ai-problem-container').classList.add('hidden')" class="text-slate-500 hover:text-slate-900 text-sm font-bold">Cerrar</button>
+                        </div>
+                        <h4 id="ai-problem-title" class="font-bold text-slate-900 mb-3 text-base md:text-lg">Cargando...</h4>
+                        <p id="ai-problem-text" class="text-slate-700 text-sm md:text-base mb-5 leading-relaxed w-full break-words">...</p>
+                        <button onclick="toggleAccordion('sol-ai')" class="text-sm font-bold text-blue-600 hover:underline">Ver Solución Paso a Paso</button>
+                        <div id="sol-ai" class="accordion-content bg-slate-50 rounded mt-3 w-full">
+                            <div id="ai-problem-solution" class="p-4 border border-slate-200 text-sm md:text-base text-slate-700 markup-body break-words w-full overflow-x-auto">...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Videoteca de Práctica -->
+                <div class="mb-6 md:mb-8 bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 w-full">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900 mb-4 border-b border-slate-200 pb-2">Videoteca de Ejercicios</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                        <iframe class="w-full aspect-video rounded-lg border border-slate-200" src="https://www.youtube.com/embed/-UfT-uUwrBo" title="Video 1" allowfullscreen></iframe>
+                        <iframe class="w-full aspect-video rounded-lg border border-slate-200" src="https://www.youtube.com/embed/Nl1j5z7U5p4" title="Video 2" allowfullscreen></iframe>
+                        <iframe class="w-full aspect-video rounded-lg border border-slate-200" src="https://www.youtube.com/embed/5HsImbv1JKw" title="Video 3" allowfullscreen></iframe>
+                    </div>
+                </div>
+
+                <!-- Problemas del Libro -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900 mb-4 border-b border-slate-200 pb-2">Problemas del Libro (14.45 - 14.52)</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="w-full bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center justify-center">
+                            <img src="image_83f4f2.jpg" alt="Ejercicios 1" class="saas-image" onerror="this.style.display='none'">
+                        </div>
+                        <div class="w-full bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center justify-center">
+                            <img src="image_83f24b.jpg" alt="Ejercicios 2" class="saas-image" onerror="this.style.display='none'">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 w-full">
+                        <!-- 14.45 -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-5">
+                            <h4 class="font-bold text-slate-900 mb-2 text-base">Problema 14.45</h4>
+                            <p class="text-slate-700 text-sm md:text-base mb-3">Se tira de un péndulo de 0.240 m de longitud para moverlo 3.50° y luego se suelta. a) ¿Cuánto tarda en alcanzar su rapidez máxima? b) ¿Y si se suelta a 1.75°?</p>
+                            <button onclick="toggleAccordion('sol-45')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Mostrar Solución</button>
+                            <div id="sol-45" class="accordion-content bg-white rounded-lg mt-2"><div class="p-3 text-sm md:text-base text-slate-700 border border-slate-200 w-full overflow-x-auto">
+                                <p>a) <strong>0.25 s</strong> (Tarda \( T/4 \)).<br>b) <strong>0.25 s</strong> (Periodo independiente de amplitud para ángulos pequeños).</p>
+                            </div></div>
+                        </div>
+                        <!-- 14.46 -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-5">
+                            <h4 class="font-bold text-slate-900 mb-2 text-base">Problema 14.46</h4>
+                            <p class="text-slate-700 text-sm md:text-base mb-3">Un alpinista planea balancearse con una cuerda de 6.50 m. a) ¿Cuánto tiempo para el punto más bajo?</p>
+                            <button onclick="toggleAccordion('sol-46')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Mostrar Solución</button>
+                            <div id="sol-46" class="accordion-content bg-white rounded-lg mt-2"><div class="p-3 text-sm md:text-base text-slate-700 border border-slate-200 w-full overflow-x-auto">
+                                <p>a) Llegar al centro toma \(T/4\).<br>b) La segunda vez toma \(3T/4\).</p>
+                            </div></div>
+                        </div>
+                        <!-- 14.49 -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-5">
+                            <h4 class="font-bold text-slate-900 mb-2 text-base">Problema 14.49</h4>
+                            <p class="text-slate-700 text-sm md:text-base mb-3">Péndulo de 50.0 cm en planeta desconocido hace 100 oscilaciones en 136 s. ¿Cuánto vale \(g\)?</p>
+                            <button onclick="toggleAccordion('sol-49')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Mostrar Solución</button>
+                            <div id="sol-49" class="accordion-content bg-white rounded-lg mt-2"><div class="p-3 text-sm md:text-base text-slate-700 border border-slate-200 w-full overflow-x-auto">
+                                <p>Respuesta: <strong>10.7 m/s²</strong>. Despejando \( g = \frac{4\pi^2L}{T^2} \)</p>
+                            </div></div>
+                        </div>
+                        <!-- 14.51 -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-5">
+                            <h4 class="font-bold text-slate-900 mb-2 text-base">Problema 14.51</h4>
+                            <p class="text-slate-700 text-sm md:text-base mb-3">Péndulo de 2.00m oscila a 30.0°. Compara periodo ideal vs extendido.</p>
+                            <button onclick="toggleAccordion('sol-51')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Mostrar Solución</button>
+                            <div id="sol-51" class="accordion-content bg-white rounded-lg mt-2"><div class="p-3 text-sm md:text-base text-slate-700 border border-slate-200 w-full overflow-x-auto">
+                                <p>a) Ideal: 2.84s. b) Real: 2.89s. El real es exacto; la ideal tiene error del -2%.</p>
+                            </div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= PAGE 3: AUTOEVALUACIÓN ================= -->
+            <div id="page-cuestionario" class="page-section hidden">
+                
+                <section class="bg-slate-900 text-white py-8 md:py-12 px-6 md:px-12 text-center rounded-lg shadow-md mb-6 md:mb-8 w-full">
+                    <h1 class="text-3xl md:text-4xl font-bold text-white mb-3">Autoevaluación</h1>
+                    <p class="text-slate-200 text-sm md:text-base">Pon a prueba tu dominio sobre la física del péndulo simple.</p>
+                </section>
+
+                <!-- PARTE I: Opción Múltiple -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-6 md:mb-8 w-full">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900 mb-4 border-b border-slate-200 pb-2">Parte I: Opción Múltiple</h2>
+                    
+                    <form id="quiz-form" onsubmit="evaluateQuiz(event)" class="space-y-6 md:space-y-8">
+                        <!-- Q1 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">1. ¿De qué factores depende el periodo de un péndulo simple para oscilaciones pequeñas?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q1" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) De la masa y la longitud.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q1" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) De la longitud y la aceleración de la gravedad.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q1" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) De la masa y el ángulo inicial.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q1" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) Solo de la masa.</div></label>
+                            </div>
+                        </div>
+                        <!-- Q2 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">2. ¿Qué es la fuerza de restitución en el péndulo?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q2" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) La tensión de la cuerda.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q2" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) El peso total de la masa.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q2" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) La componente tangencial del peso (mgsinθ).</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q2" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) La resistencia del aire.</div></label>
+                            </div>
+                        </div>
+                        <!-- Q3 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">3. ¿Cuál es la unidad de medida de la frecuencia en el Sistema Internacional?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q3" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) Segundos (s).</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q3" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) Metros (m).</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q3" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) Hertz (Hz).</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q3" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) Newton (N).</div></label>
+                            </div>
+                        </div>
+                        <!-- Q4 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">4. Si se acorta la longitud de la cuerda, ¿qué sucede con su periodo?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q4" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) El periodo aumenta.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q4" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) El periodo disminuye.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q4" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) El periodo permanece igual.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q4" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) El periodo se vuelve infinito.</div></label>
+                            </div>
+                        </div>
+                        <!-- Q5 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">5. ¿Cuál es el rango de ángulos considerado "pequeño" para sinθ≈θ?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q5" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) Entre 0° y 90°.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q5" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) Menores a 45°.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q5" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) Entre 0° y 15°.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q5" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) Cualquier ángulo mayor a 30°.</div></label>
+                            </div>
+                        </div>
+                        <!-- Q6 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">6. ¿Cómo es el periodo en la Luna comparado con la Tierra?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q6" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) Es mayor debido a la menor gravedad.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q6" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) Es menor debido a la menor gravedad.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q6" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) Es exactamente igual.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q6" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) No funcionaría en la Luna.</div></label>
+                            </div>
+                        </div>
+                        <!-- Q7 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">7. ¿Qué fuerza se equilibra con la componente radial del peso?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q7" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) La gravedad.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q7" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) La tensión de la cuerda.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q7" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) La fuerza de restitución.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q7" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) La fricción.</div></label>
+                            </div>
+                        </div>
+                        <!-- Q8 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">8. ¿Cómo se define la relación entre el periodo (T) y la frecuencia (f)?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q8" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) T=f</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q8" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) T=1/f</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q8" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) T=f²</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q8" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) T=2πf</div></label>
+                            </div>
+                        </div>
+                        <!-- Q9 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">9. ¿Por qué la amplitud de las oscilaciones disminuye con el tiempo en un péndulo real?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q9" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) Porque la gravedad disminuye.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q9" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) Debido al rozamiento con el aire y la amortiguación.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q9" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) Porque la masa se vuelve más ligera.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q9" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) Debido a la falta de tensión.</div></label>
+                            </div>
+                        </div>
+                        <!-- Q10 -->
+                        <div class="w-full">
+                            <p class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">10. ¿Depende el movimiento de un péndulo simple ideal de la masa que se cuelgue?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                                <label class="block cursor-pointer"><input type="radio" name="q10" value="A" class="peer sr-only" required><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">a) Sí, a mayor masa, mayor periodo.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q10" value="B" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">b) Sí, a menor masa, mayor velocidad.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q10" value="C" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">c) No, la masa se cancela en las ecuaciones.</div></label>
+                                <label class="block cursor-pointer"><input type="radio" name="q10" value="D" class="peer sr-only"><div class="px-4 py-3 border border-slate-200 rounded-lg hover:border-blue-600 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 text-sm md:text-base text-slate-700 h-full flex items-center">d) Solo depende de la masa si el ángulo > 90°.</div></label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-colors">
+                            Evaluar Respuestas
+                        </button>
+                    </form>
+
+                    <!-- Resultados de Opción Múltiple -->
+                    <div id="quiz-results" class="hidden mt-6 p-5 md:p-6 border border-slate-200 rounded-lg text-center shadow-sm w-full bg-slate-50"></div>
+                </div>
+
+                <!-- PARTE II: Preguntas Abiertas -->
+                <div class="bg-white shadow-md rounded-lg p-5 md:p-6 border border-slate-200 mb-8 w-full">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900 mb-4 border-b border-slate-200 pb-2">Parte II: Preguntas Abiertas</h2>
+                    <p class="text-sm md:text-base text-slate-700 mb-6">Redacta tu respuesta en el cuadro de texto y luego verifica la respuesta sugerida.</p>
+                    
+                    <form id="open-questions-form" class="space-y-6 w-full">
+                        
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">1. Define el concepto de "péndulo simple" según el modelo ideal físico.</h4>
+                            <!-- Uso text-base md:text-sm para prevenir autozoom en iOS -->
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="2" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-1')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-1" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                Consiste en una masa puntual (sin volumen) suspendida de un eje mediante una cuerda o varilla rígida que no tiene masa y es inextensible. Se asume que no existe rozamiento con el aire.
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">2. Explica las transformaciones de energía que ocurren cuando la masa pasa desde el punto más alto hasta el punto de equilibrio.</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="3" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-2')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-2" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                En el punto más alto, la masa posee energía potencial gravitacional debido a su altura; al descender, pierde altura y gana velocidad, transformando esa energía potencial en energía cinética, alcanzando su velocidad máxima en el punto más bajo (equilibrio).
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">3. ¿Por qué es necesario usar la aproximación de ángulos pequeños para facilitar el análisis matemático del péndulo?</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="3" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-3')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-3" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                Se utiliza para linealizar la ecuación del movimiento, ya que la ecuación original incluye un término "seno" que la hace no lineal y difícil de resolver (requiere integrales elípticas). Al asumir que sinθ≈θ, el análisis matemático se vuelve mucho más sencillo, similar al de un sistema masa-resorte.
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">4. Describe brevemente por qué el péndulo doble se considera un sistema caótico.</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="2" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-4')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-4" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                Se considera caótico porque el movimiento de un segundo péndulo acoplado al primero es extremadamente sensible a las condiciones iniciales, lo que hace que su trayectoria sea impredecible a largo plazo.
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">5. ¿Cómo utilizan los buscadores de petróleo y minerales el concepto del péndulo en su trabajo?</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="2" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-5')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-5" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                Los buscadores de petróleo y minerales emplean péndulos muy sensibles para detectar variaciones locales en la aceleración de la gravedad, las cuales son causadas por diferencias en la densidad de las formaciones rocosas subterráneas.
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">6. Menciona tres simplificaciones que se hacen al estudiar un péndulo simple para que sea considerado "ideal".</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="2" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-6')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-6" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                1) La cuerda no tiene masa; 2) la masa suspendida es puntual; 3) no hay resistencia o rozamiento con el aire.
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">7. ¿Por qué se dice que la fórmula escolar del periodo es "incompleta" para ángulos grandes?</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="3" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-7')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-7" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                Porque la fórmula escolar (T=2πL/g) no incluye el ángulo inicial en sus variables, asumiendo que el periodo es independiente de la amplitud. En realidad, para ángulos grandes, el periodo sí depende de la posición inicial y requiere una fórmula más compleja con funciones elípticas.
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">8. Explica la relación entre la fuerza de restitución del péndulo y la Ley de Hooke en el Movimiento Armónico Simple.</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="3" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-8')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-8" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                En ángulos pequeños, la fuerza de restitución del péndulo es directamente proporcional al desplazamiento (F≈−kx), cumpliendo con la misma condición que un resorte bajo la Ley de Hooke, lo que define al movimiento como armónico simple.
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">9. ¿Qué es el "periodo" en el contexto de una oscilación y en qué unidad se expresa?</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="2" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-9')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-9" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                Es el tiempo necesario para completar una oscilación completa, es decir, un ciclo de ida y vuelta. Su unidad en el Sistema Internacional es el segundo (s).
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 md:p-5 w-full">
+                            <h4 class="font-bold text-slate-900 text-sm md:text-base mb-3 leading-relaxed">10. ¿Qué sucede con la precisión del análisis si el ángulo de oscilación inicial es muy grande (por ejemplo, 90° o π/2)?</h4>
+                            <textarea class="w-full border border-slate-300 rounded p-3 mb-3 text-base md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" rows="3" placeholder="Escribe tu respuesta aquí..."></textarea>
+                            <button type="button" onclick="toggleAccordion('ans-open-10')" class="text-xs md:text-sm font-bold text-blue-600 hover:underline">Ver Respuesta Sugerida</button>
+                            <div id="ans-open-10" class="accordion-content text-sm md:text-base text-slate-700 mt-2 pl-3 border-l-2 border-blue-600">
+                                La precisión disminuye drásticamente; la fórmula simplificada dará un tiempo mucho menor al real. Por ejemplo, para un ángulo de 90°, el periodo real puede ser de unos 15.8 segundos mientras que la aproximación lineal seguiría calculando erróneamente unos 3.17 segundos.
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-center md:justify-end pt-4 border-t border-slate-200 w-full">
+                            <button type="button" onclick="document.getElementById('open-questions-form').reset()" class="w-full md:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors">
+                                Reiniciar Parte II
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Referencias Bibliográficas -->
+            <div class="mt-8 mb-12 pt-6 border-t border-slate-300 text-left px-4 w-full">
+                <p class="text-sm text-slate-700 font-bold mb-4 text-center">Referencias Bibliográficas:</p>
+                <ul class="text-sm text-slate-600 space-y-2 max-w-3xl mx-auto list-disc pl-5">
+                    <li>David Halliday, Robert Resnick, & Jearl Walker. (2018). <em>Fundamentals of Physics</em> (11th ed.). Wiley.</li>
+                    <li>Hugh D. Young, & Roger A. Freedman. (2020). <em>University Physics with Modern Physics</em> (15th ed.). Pearson.</li>
+                    <li>Raymond A. Serway, & John W. Jewett. (2018). <em>Physics for Scientists and Engineers</em> (10th ed.). Cengage Learning.</li>
+                    <li>John R. Taylor. (2005). <em>Classical Mechanics</em>. University Science Books.</li>
+                    <li>Richard P. Feynman, Robert B. Leighton, & Matthew Sands. (2011). <em>The Feynman Lectures on Physics, Volume I</em>.</li>
+                </ul>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ================= AI TUTOR MODAL ================= -->
+    <div id="tutor-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md flex flex-col h-[85vh] md:h-[500px] border border-slate-200">
+            <div class="bg-slate-900 px-4 py-3 flex justify-between items-center rounded-t-lg">
+                <div class="flex items-center gap-2">
+                    <span class="text-blue-400">✨</span>
+                    <h3 class="font-bold text-sm text-white">Tutor AI (Gemini)</h3>
+                </div>
+                <button onclick="toggleTutorModal()" class="text-slate-300 hover:text-white p-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div id="tutor-chat-window" class="flex-1 p-4 overflow-y-auto custom-scroll space-y-4 text-sm bg-slate-50">
+                <div class="flex items-start gap-2">
+                    <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold flex-shrink-0">🤖</div>
+                    <div class="bg-white border border-slate-200 p-3 rounded-lg shadow-sm text-slate-700">
+                        ¡Hola! Estoy aquí para ayudarte con conceptos del péndulo, fórmulas o problemas. Escribe en español.
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 bg-white border-t border-slate-200 rounded-b-lg">
+                <form id="tutor-form" class="flex gap-2" onsubmit="sendTutorMessage(event)">
+                    <!-- text-base prevents iOS zoom -->
+                    <input type="text" id="tutor-input" class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 text-base md:text-sm rounded px-3 py-2 focus:ring-2 focus:ring-blue-600 focus:outline-none" placeholder="Pregunta sobre física..." autocomplete="off">
+                    <button type="submit" class="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 transition font-bold shadow-sm">
+                        Enviar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= JAVASCRIPT ================= -->
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function navigate(pageId) {
+            document.querySelectorAll('.page-section').forEach(page => {
+                page.classList.add('hidden');
+                page.classList.remove('block');
+            });
+            document.getElementById('page-' + pageId).classList.remove('hidden');
+            document.getElementById('page-' + pageId).classList.add('block');
+            
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.className = "w-full flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors border border-transparent";
+            });
+            
+            const activeBtn = document.getElementById('nav-' + pageId);
+            activeBtn.className = "w-full flex items-center gap-3 px-3 py-3 text-sm font-bold rounded-lg text-blue-600 bg-slate-50 border border-slate-200 transition-colors";
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (window.innerWidth < 768) { toggleSidebar(); }
+        }
+
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            el.classList.toggle('open');
+        }
+
+        function evaluateQuiz(event) {
+            event.preventDefault(); 
+            const correctAnswers = { q1: 'B', q2: 'C', q3: 'C', q4: 'B', q5: 'C', q6: 'A', q7: 'B', q8: 'B', q9: 'B', q10: 'C' };
+            const formData = new FormData(document.getElementById('quiz-form'));
+            let score = 0; let total = Object.keys(correctAnswers).length;
+            for (let [key, value] of formData.entries()) { if (correctAnswers[key] === value) score++; }
+
+            const resultsBox = document.getElementById('quiz-results');
+            resultsBox.classList.remove('hidden');
+            
+            let innerHTMLContent = ``;
+            if (score === total) {
+                resultsBox.className = 'mt-6 p-6 border rounded-lg text-center bg-white border-slate-200 shadow-md block w-full';
+                innerHTMLContent = `
+                    <h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Resultado de la Prueba</h3>
+                    <p class="text-base text-slate-700 font-medium">Puntuación perfecta: <strong class="text-blue-600">${score} de ${total}</strong>. ¡Felicidades!</p>
+                    <div class="mt-5 flex justify-center w-full">
+                        <button type="button" onclick="resetQuiz()" class="w-full md:w-auto px-6 py-3 bg-blue-600 text-white rounded-lg text-sm md:text-base font-bold hover:bg-blue-700 transition shadow">Reiniciar autoevaluación</button>
+                    </div>
+                `;
+            } else {
+                resultsBox.className = 'mt-6 p-6 border rounded-lg text-center bg-white border-slate-200 shadow-md block w-full';
+                innerHTMLContent = `
+                    <h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Resultado de la Prueba</h3>
+                    <p class="text-base text-slate-700 font-medium">Tu puntuación es <strong class="text-blue-600">${score} de ${total}</strong>.</p>
+                    <div class="mt-5 flex flex-col sm:flex-row gap-3 justify-center items-center w-full">
+                        <button type="button" onclick="rectifyQuiz()" class="w-full sm:w-auto px-6 py-3 bg-white border border-slate-300 text-slate-900 rounded-lg text-sm md:text-base font-bold hover:bg-slate-50 transition shadow-sm">Rectificar respuestas</button>
+                        <button type="button" onclick="resetQuiz()" class="w-full sm:w-auto px-6 py-3 bg-blue-600 text-white rounded-lg text-sm md:text-base font-bold hover:bg-blue-700 transition shadow">Reiniciar autoevaluación</button>
+                    </div>
+                `;
+            }
+            resultsBox.innerHTML = innerHTMLContent;
+            
+            setTimeout(() => {
+                resultsBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        function rectifyQuiz() {
+            document.getElementById('quiz-results').classList.add('hidden');
+        }
+
+        function resetQuiz() {
+            document.getElementById('quiz-results').classList.add('hidden');
+            document.getElementById('quiz-form').reset();
+        }
+
+        // ================= GEMINI API INTEGRATION =================
+        const apiKey = ""; // API KEY provided by the execution environment
+
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    return await response.json();
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+        }
+
+        // Tutor Chat
+        function toggleTutorModal() {
+            document.getElementById('tutor-modal').classList.toggle('hidden');
+        }
+
+        function addChatMessage(message, isUser = false) {
+            const chatWindow = document.getElementById('tutor-chat-window');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = isUser ? "flex items-start gap-2 flex-row-reverse" : "flex items-start gap-2";
+            
+            const avatar = document.createElement('div');
+            avatar.className = isUser 
+                ? "w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center text-white text-sm font-bold flex-shrink-0" 
+                : "w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold flex-shrink-0";
+            avatar.innerText = isUser ? "U" : "🤖";
+
+            const bubble = document.createElement('div');
+            bubble.className = isUser 
+                ? "bg-slate-900 text-white p-3 rounded-lg shadow-sm max-w-[85%] text-sm" 
+                : "bg-white border border-slate-200 text-slate-700 p-3 rounded-lg shadow-sm max-w-[85%] text-sm markup-body";
+            
+            bubble.innerHTML = message.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+            msgDiv.appendChild(avatar); msgDiv.appendChild(bubble); chatWindow.appendChild(msgDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            if (window.MathJax) MathJax.typesetPromise([bubble]);
+        }
+
+        async function sendTutorMessage(event) {
+            event.preventDefault();
+            const inputEl = document.getElementById('tutor-input');
+            const question = inputEl.value.trim();
+            if(!question) return;
+
+            addChatMessage(question, true);
+            inputEl.value = '';
+            
+            const chatWindow = document.getElementById('tutor-chat-window');
+            const loadingId = 'loading-' + Date.now();
+            chatWindow.insertAdjacentHTML('beforeend', `
+                <div id="${loadingId}" class="flex items-start gap-2">
+                    <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold flex-shrink-0">🤖</div>
+                    <div class="bg-white border border-slate-200 p-3 rounded-lg shadow-sm text-slate-400 text-sm">Pensando...</div>
+                </div>
+            `);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const systemPrompt = "Eres un tutor de física guiando al usuario por un documento estilo docs/SaaS. Responde SIEMPRE en español de manera corta, al punto. Usa LaTeX.";
+            
+            try {
+                const result = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: question }] }], systemInstruction: { parts: [{ text: systemPrompt }] } })
+                });
+                const textResponse = result.candidates?.[0]?.content?.parts?.[0]?.text || "Tuve un error, intenta otra vez.";
+                document.getElementById(loadingId).remove();
+                addChatMessage(textResponse, false);
+            } catch (error) {
+                document.getElementById(loadingId).remove();
+                addChatMessage("Error de red con Gemini.", false);
+            }
+        }
+
+        // Problem Generator
+        async function generateAIProblem() {
+            const container = document.getElementById('ai-problem-container');
+            const loading = document.getElementById('ai-loading');
+            
+            container.classList.remove('hidden'); loading.classList.remove('hidden');
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const systemPrompt = "Eres un profesor de física creando un problema sobre péndulos para una plataforma en español. Usa LaTeX.";
+            const payload = {
+                contents: [{ parts: [{ text: "Genera un reto numérico único." }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: { responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { titulo: {type: "STRING"}, enunciado: {type: "STRING"}, solucion: {type: "STRING"} } } }
+            };
+
+            try {
+                const result = await fetchWithRetry(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const data = JSON.parse(result.candidates[0].content.parts[0].text);
+                
+                document.getElementById('ai-problem-title').innerText = data.titulo;
+                document.getElementById('ai-problem-text').innerHTML = data.enunciado.replace(/\n/g, '<br>');
+                document.getElementById('ai-problem-solution').innerHTML = data.solucion.replace(/\n/g, '<br>');
+                document.getElementById('sol-ai').classList.remove('open');
+                
+                if(window.MathJax) MathJax.typesetPromise([container]);
+                loading.classList.add('hidden');
+            } catch (error) {
+                loading.classList.add('hidden');
+                document.getElementById('ai-problem-title').innerText = "Error";
+                document.getElementById('ai-problem-text').innerText = "Revisa tu conexión.";
+            }
+        }
+    </script>
+</body>
+</html>
